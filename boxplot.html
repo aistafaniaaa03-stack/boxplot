@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistix - Box Plot Generator</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #f0f4ff 0%, #e0e7ff 100%);
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+        }
+
+        .btn-gradient {
+            background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+            transition: all 0.3s ease;
+        }
+
+        .btn-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -10px rgba(79, 70, 229, 0.5);
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-5xl mx-auto">
+        <!-- Header -->
+        <header class="mb-10 text-center">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-indigo-900 mb-2">
+                Statistix <span class="text-indigo-600">BoxPlot</span>
+            </h1>
+            <p class="text-gray-600 text-lg">Visualisasikan distribusi data statistik Anda dengan mudah dan elegan.</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Input Section -->
+            <div class="lg:col-span-4 space-y-6">
+                <div class="glass-card p-6 rounded-3xl">
+                    <label for="dataInput" class="block text-sm font-semibold text-gray-700 mb-3 uppercase tracking-wider">
+                        Input Data Bilangan
+                    </label>
+                    <div class="relative">
+                        <textarea 
+                            id="dataInput" 
+                            rows="8" 
+                            class="w-full p-4 bg-white/50 border border-indigo-100 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all custom-scrollbar text-gray-700 placeholder-gray-400 shadow-sm"
+                            placeholder="Contoh: 10, 25, 15, 30, 45, 22, 18, 50, 35, 28"
+                        ></textarea>
+                        <div class="absolute bottom-3 right-3 text-xs text-gray-400">
+                            Pisahkan dengan koma (,)
+                        </div>
+                    </div>
+                    
+                    <button 
+                        onclick="generatePlot()" 
+                        class="w-full mt-6 py-4 btn-gradient text-white font-bold rounded-2xl flex items-center justify-center gap-2 group cursor-pointer"
+                    >
+                        <span>KIRIM</span>
+                        <i class="fas fa-paper-plane group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform"></i>
+                    </button>
+                    
+                    <div id="errorMsg" class="mt-4 text-red-500 text-sm hidden flex items-center gap-2">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span id="errorText">Input data tidak valid.</span>
+                    </div>
+                </div>
+
+                <!-- Info Card -->
+                <div class="bg-indigo-900 text-white p-6 rounded-3xl shadow-xl">
+                    <h3 class="font-bold mb-3 flex items-center gap-2">
+                        <i class="fas fa-lightbulb text-yellow-400"></i>
+                        Tips Penggunaan
+                    </h3>
+                    <ul class="text-sm space-y-2 opacity-90">
+                        <li>• Masukkan minimal 5 angka untuk hasil optimal.</li>
+                        <li>• Pisahkan setiap angka menggunakan tanda koma.</li>
+                        <li>• Spasi akan diabaikan secara otomatis.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Chart Section -->
+            <div class="lg:col-span-8">
+                <div id="chartContainer" class="glass-card p-6 rounded-3xl h-full flex flex-col min-h-[500px]">
+                    <div id="placeholder" class="flex-1 flex flex-col items-center justify-center text-gray-400 opacity-60">
+                        <i class="fas fa-chart-bar text-7xl mb-4"></i>
+                        <p class="text-xl font-medium">Grafik akan muncul di sini</p>
+                    </div>
+
+                    <div id="resultContent" class="hidden flex-1 flex flex-col">
+                        <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+                            <div class="p-3 bg-indigo-50 rounded-2xl text-center border border-indigo-100">
+                                <p class="text-xs text-indigo-400 font-bold uppercase">Min</p>
+                                <p id="stat-min" class="text-xl font-bold text-indigo-900">-</p>
+                            </div>
+                            <div class="p-3 bg-indigo-50 rounded-2xl text-center border border-indigo-100">
+                                <p class="text-xs text-indigo-400 font-bold uppercase">Q1</p>
+                                <p id="stat-q1" class="text-xl font-bold text-indigo-900">-</p>
+                            </div>
+                            <div class="p-3 bg-indigo-50 rounded-2xl text-center border border-indigo-100">
+                                <p class="text-xs text-indigo-400 font-bold uppercase">Median</p>
+                                <p id="stat-q2" class="text-xl font-bold text-indigo-900">-</p>
+                            </div>
+                            <div class="p-3 bg-indigo-50 rounded-2xl text-center border border-indigo-100">
+                                <p class="text-xs text-indigo-400 font-bold uppercase">Q3</p>
+                                <p id="stat-q3" class="text-xl font-bold text-indigo-900">-</p>
+                            </div>
+                            <div class="p-3 bg-indigo-50 rounded-2xl text-center border border-indigo-100">
+                                <p class="text-xs text-indigo-400 font-bold uppercase">Max</p>
+                                <p id="stat-max" class="text-xl font-bold text-indigo-900">-</p>
+                            </div>
+                        </div>
+                        <div id="plotArea" class="flex-1 w-full rounded-2xl overflow-hidden"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="mt-12 text-center text-gray-500 text-sm">
+            <p>&copy; 2024 Statistix Tool. Dibuat dengan presisi untuk analisis data.</p>
+        </footer>
+    </div>
+
+    <script>
+        function calculateQuartile(data, q) {
+            const pos = (data.length - 1) * q;
+            const base = Math.floor(pos);
+            const rest = pos - base;
+            if (data[base + 1] !== undefined) {
+                return data[base] + rest * (data[base + 1] - data[base]);
+            } else {
+                return data[base];
+            }
+        }
+
+        function generatePlot() {
+            const input = document.getElementById('dataInput').value;
+            const errorMsg = document.getElementById('errorMsg');
+            const placeholder = document.getElementById('placeholder');
+            const resultContent = document.getElementById('resultContent');
+            
+            // Parsing and validation
+            const dataArr = input.split(',')
+                                .map(item => item.trim())
+                                .filter(item => item !== "" && !isNaN(item))
+                                .map(Number);
+
+            if (dataArr.length < 3) {
+                errorMsg.classList.remove('hidden');
+                document.getElementById('errorText').textContent = "Masukkan minimal 3 angka valid.";
+                return;
+            }
+
+            errorMsg.classList.add('hidden');
+            placeholder.classList.add('hidden');
+            resultContent.classList.remove('hidden');
+
+            // Sorting for manual stat display
+            const sortedData = [...dataArr].sort((a, b) => a - b);
+            
+            const min = sortedData[0];
+            const max = sortedData[sortedData.length - 1];
+            const q1 = calculateQuartile(sortedData, 0.25);
+            const q2 = calculateQuartile(sortedData, 0.5);
+            const q3 = calculateQuartile(sortedData, 0.75);
+
+            // Update UI Stats
+            document.getElementById('stat-min').textContent = min.toLocaleString();
+            document.getElementById('stat-q1').textContent = q1.toLocaleString();
+            document.getElementById('stat-q2').textContent = q2.toLocaleString();
+            document.getElementById('stat-q3').textContent = q3.toLocaleString();
+            document.getElementById('stat-max').textContent = max.toLocaleString();
+
+            // Create Box Plot using Plotly
+            const trace = {
+                y: dataArr,
+                type: 'box',
+                name: 'Dataset',
+                marker: {
+                    color: '#6366f1'
+                },
+                boxpoints: 'all',
+                jitter: 0.3,
+                pointpos: -1.8,
+                line: {
+                    width: 2
+                },
+                fillcolor: 'rgba(99, 102, 241, 0.2)'
+            };
+
+            const layout = {
+                title: {
+                    text: 'Distribusi Box Plot',
+                    font: {
+                        family: 'Plus Jakarta Sans, sans-serif',
+                        size: 20,
+                        color: '#312e81'
+                    }
+                },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                margin: { t: 50, b: 40, l: 60, r: 20 },
+                yaxis: {
+                    gridcolor: '#eef2ff',
+                    zerolinecolor: '#eef2ff'
+                },
+                autosize: true
+            };
+
+            const config = {
+                responsive: true,
+                displayModeBar: false
+            };
+
+            Plotly.newPlot('plotArea', [trace], layout, config);
+        }
+    </script>
+</body>
+</html>
